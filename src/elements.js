@@ -36,16 +36,6 @@ function nextId(name) {
   return `el-${Date.now()}-${_idCounter++}`;
 }
 
-function computeFixedPoints(fromShape, toShape) {
-  const dx = (toShape.x + toShape.width / 2) - (fromShape.x + fromShape.width / 2);
-  const dy = (toShape.y + toShape.height / 2) - (fromShape.y + fromShape.height / 2);
-  if (Math.abs(dx) > Math.abs(dy)) {
-    return dx > 0 ? [[1, 0.5], [0, 0.5]] : [[0, 0.5], [1, 0.5]];
-  } else {
-    return dy > 0 ? [[0.5, 1], [0.5, 0]] : [[0.5, 0], [0.5, 1]];
-  }
-}
-
 function edgePoint(shape, tx, ty) {
   const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
   const dx = tx - cx, dy = ty - cy;
@@ -211,7 +201,6 @@ export function parseDSL(dsl) {
     const toShape = to ? shapes.get(to) : null;
 
     if (fromShape && toShape) {
-      const [startFP, endFP] = computeFixedPoints(fromShape, toShape);
       const fc = { x: fromShape.x + fromShape.width / 2, y: fromShape.y + fromShape.height / 2 };
       const tc = { x: toShape.x + toShape.width / 2, y: toShape.y + toShape.height / 2 };
       const start = edgePoint(fromShape, tc.x, tc.y);
@@ -219,11 +208,12 @@ export function parseDSL(dsl) {
       arrow.x = start.x; arrow.y = start.y;
       arrow.width = end.x - start.x; arrow.height = end.y - start.y;
       arrow.points = [[0, 0], [arrow.width, arrow.height]];
-      arrow.startBinding = { elementId: fromShape.id, fixedPoint: startFP, gap: 10 };
-      arrow.endBinding = { elementId: toShape.id, fixedPoint: endFP, gap: 10 };
-    } else {
-      if (fromShape) arrow.startBinding = { elementId: fromShape.id, fixedPoint: [1, 0.5], gap: 10 };
-      if (toShape) arrow.endBinding = { elementId: toShape.id, fixedPoint: [0, 0.5], gap: 10 };
+    }
+
+    // The converter uses these endpoint references to bind both the arrow and its shapes.
+    if (arrow.type === "arrow") {
+      if (fromShape) arrow.start = { id: fromShape.id };
+      if (toShape) arrow.end = { id: toShape.id };
     }
 
     elements.push(arrow);
